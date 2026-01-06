@@ -19,7 +19,10 @@ class Game {
         this.score = 0;
         this.collision = 0;
         this.obstacleX = this.canvas.width;
-        this.obstacleY = this.pickRandom();
+        this.arrX = [];
+        this.arrY = [];
+        this.obstaclesNo = 0;
+        this.generateObstaclesArray();
     }
     initMouseHandler(){
         this.canvas.addEventListener('click',()=>this.handleJump());
@@ -41,8 +44,13 @@ class Game {
         const ballBottom = this.y + 20;
         const ballLeft = this.x - 20;
         const ballRight = this.x + 20;
-        if( ballTop < this.obstacleY && ((ballRight - this.obstacleX) === 0)) return true;
-        if( ballBottom > (this.obstacleY + this.verticalGap ) && (ballRight - this.obstacleX === 0)) return true;
+        for(let i=0;i<this.obstaclesNo;i++){
+            if( ballTop < this.obstacleY && ((ballRight - this.arrX[i]) === 0)) {
+                return true;
+            };
+            if( ballBottom > (this.arrY[i]+ this.verticalGap ) && (ballRight - this.arrX[i] === 0)) return true;
+        }
+        
         if( ballTop <=0 || ballBottom >= this.canvas.height) return true;
         return false;
     }
@@ -60,13 +68,12 @@ class Game {
             return;
         }
         this.requestId = requestAnimationFrame(this.freeFall);
-        this.obstacleX -= 2;
-        if(this.obstacleX + this.poleWidth < 0 ){
-            if(this.collision === 0){
-                this.score += 1;
+        for(let i=0;i<this.obstaclesNo;i++){
+            if(this.arrX[i] + this.poleWidth <0){
+                this.arrX[i] = this.canvas.width + this.horizontalGap;
+            }else{
+                this.arrX[i]-=2;
             }
-            this.obstacleX = this.canvas.width;
-            this.obstacleY = this.pickRandom();
         }
         this.paintCanvas();
     }
@@ -76,11 +83,20 @@ class Game {
         return Math.floor((Math.random() * (this.canvas.height*0.7 - minHeight)) + minHeight);
     }
     
+    generateObstaclesArray(){
+        this.obstaclesNo = Math.ceil(this.canvas.width/this.horizontalGap)+1;
+        for (let i =0;i<this.obstaclesNo;i++){
+            this.arrY.push(this.pickRandom());
+            this.arrX.push(this.obstacleX + (i*this.horizontalGap));
+        }
+    }
     createObstacles(){
-        this.ctx.fillStyle = 'red';
-        const diff = this.canvas.height- (this.obstacleY+this.verticalGap);
-        this.ctx.fillRect(this.obstacleX,0,this.poleWidth,this.obstacleY);
-        this.ctx.fillRect(this.obstacleX,this.obstacleY+this.verticalGap,this.poleWidth,diff);
+        for(let i=0;i<this.obstaclesNo;i++){
+            this.ctx.fillStyle = 'red';
+            const diff = this.canvas.height- (this.arrY[i]+this.verticalGap);
+            this.ctx.fillRect(this.arrX[i],0,this.poleWidth,this.arrY[i]);
+            this.ctx.fillRect(this.arrX[i],this.arrY[i]+this.verticalGap,this.poleWidth,diff);
+        }
     }
 }
 
