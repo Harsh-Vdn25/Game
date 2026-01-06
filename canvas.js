@@ -2,21 +2,25 @@ class Game {
     constructor(canvas){
         this.canvas = canvas;
         this.ctx = this.canvas.getContext('2d');
+        this.initVars();
+        this.freeFall = this.freeFall.bind(this);
+        this.initMouseHandler();
+        this.requestId = requestAnimationFrame(this.freeFall);
+    }
+    initVars(){
         this.x = this.canvas.width / 4;
         this.y = this.canvas.height / 2;
-        this.gravity = 0.1; 
+        this.gravity = 0.03; 
         this.speedY = 0;
-        this.lift = 4;
+        this.lift = 2;
         this.poleWidth = 100;
         this.verticalGap = 200;
         this.horizontalGap = 250;
+        this.score = 0;
+        this.collision = 0;
         this.obstacleX = this.canvas.width;
         this.obstacleY = this.pickRandom();
-        this.freeFall = this.freeFall.bind(this);
-        this.initMouseHandler();
-        requestAnimationFrame(this.freeFall);
     }
-    
     initMouseHandler(){
         this.canvas.addEventListener('click',()=>this.handleJump());
     }
@@ -33,7 +37,14 @@ class Game {
     }
 
     collisionDetection(){
-
+        const ballTop = this.y - 20;
+        const ballBottom = this.y + 20;
+        const ballLeft = this.x - 20;
+        const ballRight = this.x + 20;
+        if( ballTop < this.obstacleY && ((ballRight - this.obstacleX) === 0)) return true;
+        if( ballBottom > (this.obstacleY + this.verticalGap ) && (ballRight - this.obstacleX === 0)) return true;
+        if( ballTop <=0 || ballBottom >= this.canvas.height) return true;
+        return false;
     }
     handleJump(){
         this.speedY = -this.lift;
@@ -42,10 +53,18 @@ class Game {
     freeFall(){
         this.speedY += this.gravity;
         this.y += this.speedY;
-        requestAnimationFrame(this.freeFall);
-        this.obstacleX -= 4;
-        
+        if(this.collisionDetection()){
+            alert(`Your score is ${this.score}`);
+            this.collision = 1;
+            this.requestId = undefined;
+            return;
+        }
+        this.requestId = requestAnimationFrame(this.freeFall);
+        this.obstacleX -= 2;
         if(this.obstacleX + this.poleWidth < 0 ){
+            if(this.collision === 0){
+                this.score += 1;
+            }
             this.obstacleX = this.canvas.width;
             this.obstacleY = this.pickRandom();
         }
@@ -53,8 +72,8 @@ class Game {
     }
 
     pickRandom(){
-        const minHeight = window.innerHeight * 0.3;
-        return Math.floor((Math.random() * (window.innerHeight*0.7 - minHeight)) + minHeight);
+        const minHeight = this.canvas.height * 0.3;
+        return Math.floor((Math.random() * (this.canvas.height*0.7 - minHeight)) + minHeight);
     }
     
     createObstacles(){
