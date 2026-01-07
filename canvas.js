@@ -15,7 +15,7 @@ class Game {
         this.lift = 2;
         this.poleWidth = 100;
         this.verticalGap = 200;
-        this.horizontalGap = 250;
+        this.horizontalGap = 275;
         this.score = 0;
         this.collision = 0;
         this.obstacleX = this.canvas.width;
@@ -40,18 +40,34 @@ class Game {
     }
 
     collisionDetection(){
-        const ballTop = this.y - 20;
-        const ballBottom = this.y + 20;
-        const ballLeft = this.x - 20;
-        const ballRight = this.x + 20;
+        const ballRadius = 20;
+        const ball = {
+            top: this.y - ballRadius,
+            bottom: this.y + ballRadius,
+            left: this.x - ballRadius,
+            right: this.x + ballRadius
+        }
+
         for(let i=0;i<this.obstaclesNo;i++){
-            if( ballTop < this.obstacleY && ((ballRight - this.arrX[i]) === 0)) {
-                return true;
-            };
-            if( ballBottom > (this.arrY[i]+ this.verticalGap ) && (ballRight - this.arrX[i] === 0)) return true;
+            const pipeX = this.arrX[i];
+            const topPole = {
+                top: 0,
+                bottom: this.arrY[i],
+                left: pipeX,
+                right: pipeX + this.poleWidth
+            }
+
+            const bottomPole = {
+                top: this.arrY[i] + this.verticalGap,
+                bottom: this.canvas.height,
+                left: pipeX,
+                right: pipeX + this.poleWidth
+            }
+            
+            if(this.rectIntersect(ball,topPole) || this.rectIntersect(ball,bottomPole)) return true;
         }
         
-        if( ballTop <=0 || ballBottom >= this.canvas.height) return true;
+        if( ball.top <=0 || ball.bottom >= this.canvas.height) return true;
         return false;
     }
     handleJump(){
@@ -64,13 +80,14 @@ class Game {
         if(this.collisionDetection()){
             alert(`Your score is ${this.score}`);
             this.collision = 1;
-            this.requestId = undefined;
+            cancelAnimationFrame(this.requestId);
             return;
         }
         this.requestId = requestAnimationFrame(this.freeFall);
         for(let i=0;i<this.obstaclesNo;i++){
             if(this.arrX[i] + this.poleWidth <0){
                 this.arrX[i] = this.canvas.width + this.horizontalGap;
+                this.arrY[i] = this.pickRandom();
             }else{
                 this.arrX[i]-=2;
             }
@@ -97,6 +114,15 @@ class Game {
             this.ctx.fillRect(this.arrX[i],0,this.poleWidth,this.arrY[i]);
             this.ctx.fillRect(this.arrX[i],this.arrY[i]+this.verticalGap,this.poleWidth,diff);
         }
+    }
+    
+    rectIntersect(a,b){
+        return (
+            a.left < b.right &&
+            a.right > b.left &&
+            a.top < b.bottom &&
+            a.bottom > b.top
+        );
     }
 }
 
